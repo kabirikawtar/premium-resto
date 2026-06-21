@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Connexion - PremiumResto</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="login-screen">
+
+    <div id="mainWrapper">
+        <div id="logCont">
+            <div class="brand" style="text-align: center;">PREMIUM<span>RESTO</span></div>
+            <h1>Authentification</h1>
+            
+            <div class="fieldBox">
+                <input type="text" id="userInput" placeholder="Identifiant" autocomplete="off">
+            </div>
+            
+            <div class="fieldBox">
+                <input type="password" id="passInput" placeholder="Mot de passe">
+            </div>
+            
+            <button class="primary-btn" id="entryBtn" onclick="verifierAcces()">Se connecter</button>
+            <p id="errorTxt" style="color:#B85C5C; font-size:12px; text-align:center; display:none; margin-top:15px;"></p>
+        </div>
+
+        <div id="succesCont">
+            <div style="font-size:40px; margin-bottom:20px; text-align:center;">✓</div>
+            <h2 id="greetMsg" style="text-transform:uppercase; font-weight:300; text-align:center;"></h2>
+            <p style="text-align:center; font-size:14px; color:#666;">Connexion réussie au système.</p>
+            <button class="primary-btn" onclick="allerAuDash()">Accéder au tableau de bord</button>
+        </div>
+    </div>
+
+    <footer>
+        Système de gestion des pourboires
+    </footer>
+
+    <script>
+        const listeInitiale =[
+            { id: 101, nom: "Directeur", pass: "admin2024", role: "admin" },
+            { id: 201, nom: "Alice", pass: "alice123", role: "serveur" },
+            { id: 202, nom: "Bob", pass: "bob123", role: "serveur"}
+        ];
+        
+        localStorage.setItem('users', JSON.stringify(listeInitiale))
+        if(!localStorage.getItem('services')){
+            const dataServices=[
+                { id: 1, serveurId: 201, date: "2023-11-01", nbTables: 30, nbPlaintes: 0},
+                { id: 2, serveurId: 201, date: "2023-11-15", nbTables: 25, nbPlaintes: 0},
+                { id: 3, serveurId: 202, date: "2023-11-02", nbTables: 40, nbPlaintes: 1}
+            ];
+            localStorage.setItem('services', JSON.stringify(dataServices));
+        }
+        let sessionActive = null;
+        function verifierAcces() {
+            const n=document.getElementById('userInput').value.trim();
+            const p=document.getElementById('passInput').value.trim();
+            const e=document.getElementById('errorTxt')
+
+            if (n=== ""|| p==="") {
+                e.innerText="Champs requis.";
+                e.style.display ="block"
+                return;
+            }
+            const db=JSON.parse(localStorage.getItem('users'));
+            const u =db.find(user =>user.nom.toLowerCase()===n.toLowerCase()&& user.pass===p)
+            if (u){
+                sessionActive = u;
+                localStorage.setItem('activeUser', JSON.stringify(u));
+                document.getElementById('logCont').style.display = 'none';
+                document.getElementById('succesCont').style.display = 'block';
+                document.getElementById('greetMsg').innerText = "Bonjour " + u.nom;
+            } else {
+                e.innerText="Identifiants incorrects."
+                e.style.display="block";
+            }
+        }
+        function allerAuDash() {
+            if (sessionActive.role==="admin") {
+                window.location.href="admin.html";
+            } else {
+                window.location.href="serveur.html";
+            }
+        }
+    </script>
+</body>
+</html>

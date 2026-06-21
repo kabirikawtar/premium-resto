@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Serveur - PremiumResto</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <header>
+        <div class="brand">PREMIUM<span>RESTO</span></div>
+        <div>
+            <span id="nameLabel" style="font-weight:bold; margin-right:20px;"></span>
+            <button onclick="sortir()" class="btn-action">Déconnexion</button>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="top-bar">
+            <h2 style="text-transform:uppercase; font-weight:300;">Mes Services</h2>
+            <button class="primary-btn" style="width:auto; margin:0;" onclick="ouvrir()">+ Nouveau Service</button>
+        </div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Tables Servies</th>
+                    <th>Plaintes</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="listData"></tbody>
+        </table>
+    </div>
+
+    <div id="sideForm" class="side-panel">
+        <button class="close-panel" onclick="fermer()">&times;</button>
+        <h3 id="formTitle" style="text-transform:uppercase;">Nouveau Service</h3>
+        <input type="hidden" id="editId">
+        
+        <div class="fieldBox"><label style="font-size:10px; text-transform:uppercase;">Date</label>
+            <input type="date" id="vDate">
+        </div>
+        <div class="fieldBox"><label style="font-size:10px; text-transform:uppercase;">Nombre de Tables</label>
+            <input type="number" id="vTables" min="1" placeholder="Ex: 15">
+        </div>
+        <div class="fieldBox"><label style="font-size:10px; text-transform:uppercase;">Nombre de Plaintes</label>
+            <input type="number" id="vPlaintes" min="0" placeholder="Ex: 0">
+        </div>
+
+        <button class="primary-btn" onclick="sauver()">Enregistrer</button>
+    </div>
+
+    <footer>Système de gestion des pourboires</footer>
+
+    <script>
+        const u = JSON.parse(localStorage.getItem('activeUser'));
+        if (!u || u.role !== 'serveur') window.location.href = 'index.html'
+        document.getElementById('nameLabel').innerText = u.nom;
+        
+        function load() {
+            const data = JSON.parse(localStorage.getItem('services')) || []
+            const mine = data.filter(s => s.serveurId === u.id);
+            const box = document.getElementById('listData');
+            box.innerHTML = '';
+            mine.forEach(s => {
+                const plainteStyle = s.nbPlaintes > 0 ? "color:#B85C5C; font-weight:bold;" : "";
+                box.innerHTML += `<tr>
+                <td>${s.date}</td>
+                <td>${s.nbTables}</td>
+                <td style="${plainteStyle}">${s.nbPlaintes}</td>
+                <td>
+                    <button class="btn-action" onclick="editer(${s.id})">Modifier</button>
+                    <button class="btn-action" style="color:#B85C5C;" onclick="supprimer(${s.id})">Supprimer</button>
+                </td></tr>`;
+            });
+        }
+        function ouvrir() { 
+            document.getElementById('editId').value =''; 
+            document.getElementById('vTables').value ='';
+            document.getElementById('vPlaintes').value ='0';
+            document.getElementById('sideForm').classList.add('active');
+        }
+        function fermer() { document.getElementById('sideForm').classList.remove('active');}
+        function sauver() {
+            const d = document.getElementById('vDate').value;
+            const t = parseInt(document.getElementById('vTables').value) || 0;
+            const p = parseInt(document.getElementById('vPlaintes').value) || 0;
+            const id = document.getElementById('editId').value;
+            
+            if(!d || t <= 0) return alert("Date et tables valides requises.");
+
+            let all = JSON.parse(localStorage.getItem('services')) || [];
+            if (id) { 
+                const i = all.findIndex(x => x.id == id); 
+                all[i].date = d; all[i].nbTables = t; all[i].nbPlaintes = p;
+            } else { 
+                all.push({ id: Date.now(), serveurId: u.id, date: d, nbTables: t, nbPlaintes: p});
+            }
+            localStorage.setItem('services', JSON.stringify(all))
+            fermer(); load();
+        }
+        function supprimer(id){
+            let all = JSON.parse(localStorage.getItem('services')) || [];
+            localStorage.setItem('services', JSON.stringify(all.filter(x =>x.id!==id)));
+            load();
+        }
+        function editer(id) {
+            const item = JSON.parse(localStorage.getItem('services')).find(x => x.id ===id);
+            document.getElementById('editId').value = item.id;
+            document.getElementById('vDate').value = item.date;
+            document.getElementById('vTables').value = item.nbTables;
+            document.getElementById('vPlaintes').value = item.nbPlaintes;
+            document.getElementById('sideForm').classList.add('active');
+        }
+        function sortir() { localStorage.removeItem('activeUser'); window.location.href = 'index.html'; }
+        load();
+    </script>
+</body>
+</html>

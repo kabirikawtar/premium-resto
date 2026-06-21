@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin - PremiumResto</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <header>
+        <div class="brand">PREMIUM<span>RESTO</span> [ADMIN]</div>
+        <button onclick="sortir()" class="btn-action">Déconnexion</button>
+    </header>
+
+    <div class="container">
+        <h2 style="text-transform:uppercase; font-weight:300;">Répartition des Pourboires</h2>
+
+        <div class="admin-grid">
+            <div class="stat-card">
+                <label>Total Serveurs Actifs</label>
+                <span id="statServeurs">0</span>
+            </div>
+            <div class="stat-card">
+                <label>Total des Parts</label>
+                <span id="statParts">0.0</span>
+            </div>
+            <div class="stat-card">
+                <label>Valeur d'une Part</label>
+                <span id="statVal">0.00 DH</span>
+            </div>
+        </div>
+
+        <div class="filter-bar">
+            <div>
+                <label>Mois de calcul :</label>
+                <input type="month" id="monthPick" onchange="calculerRapport()">
+            </div>
+            <div>
+                <label>Pot Commun Collecté (DH) :</label>
+                <input type="number" id="potInput" value="5000" min="0" style="padding:5px; border:1px solid #D4D0CA;" oninput="calculerRapport()">
+            </div>
+        </div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Serveur</th>
+                    <th>Tables Servies</th>
+                    <th>Plaintes</th>
+                    <th>Grade / Statut</th>
+                    <th>Parts Attribuées</th>
+                    <th>Pourboire Final</th>
+                </tr>
+            </thead>
+            <tbody id="adminTableBody"></tbody>
+        </table>
+    </div>
+
+    <footer>Système de gestion des pourboires</footer>
+
+    <script>
+        const sess = JSON.parse(localStorage.getItem('activeUser'));
+        if (!sess || sess.role !=='admin') {
+            window.location.href ='index.html'
+        }
+        
+        document.getElementById('monthPick').value = "2023-11";
+
+        function calculerRapport(){
+            const selMonth = document.getElementById('monthPick').value;
+            const potCommun = parseFloat(document.getElementById('potInput').value) || 0;
+            
+            const allServices = JSON.parse(localStorage.getItem('services')) || [];
+            const allUsers = JSON.parse(localStorage.getItem('users')) || [];
+            const serveurs = allUsers.filter(u => u.role === 'serveur');
+            
+            let totalPartsGlobal = 0;
+            let serveursActifs = 0;
+            let resultats = [];
+
+            // Étape 1 : Calcul des performances et des parts
+            serveurs.forEach(srv => {
+                const mine = allServices.filter(s => s.serveurId === srv.id && s.date.startsWith(selMonth));
+                
+                let totalTables = 0;
+                let totalPlaintes = 0;
+                
+                mine.forEach(s => {
+                    totalTables += parseInt(s.nbTables);
+                    totalPlaintes += parseInt(s.nbPlaintes);
+                });
+
+                if (totalTables > 0) {
+                    serveursActifs++;
+                    
+                    // Règle métier : > 50 tables = 2 parts, sinon 1 part
+                    let parts = (totalTables > 50) ? 2 : 1;
+                    let grade = (totalTables > 50) ? '<span class="badge badge-success">Efficace</span>' : '<span class="badge badge-fail" style="color:#000;">Standard</span>';
+                    
+                    // Pénalité : -20% si au moins une plainte
+                    if (totalPlaintes > 0) {
+                        parts = parts * 0.8;
+                        grade += ' <span style="font-size:10px; color:#B85C5C; font-weight:bold;">(-20%)</span>';
+                    }
+
+                    totalPartsGlobal += parts;
+                    resultats.push({ nom: srv.nom, tables: totalTables, plaintes: totalPlaintes, parts: parts, grade: grade });
+                } else {
+                    resultats.push({ nom: srv.nom, tables: 0, plaintes: 0, parts: 0, grade: '<span style="color:#ccc">-</span>' });
+                }
+            });
+
+            // Étape 2 : Calcul de la valeur de la part (Règle de trois)
+            const valeurParPart = totalPartsGlobal > 0 ? (potCommun / totalPartsGlobal) : 0;
+
+            // Mise à jour des stats visuelles
+            document.getElementById('statServeurs').innerText = serveursActifs;
+            document.getElementById('statParts').innerText = totalPartsGlobal.toFixed(1);
+            document.getElementById('statVal').innerText = valeurParPart.toFixed(2) + " DH";
+
+            // Étape 3 : Rendu du tableau et calcul du pourboire final
+            const table = document.getElementById('adminTableBody');
+            table.innerHTML = '';
+            
+            resultats.forEach(r => {
+                const pourboireFinal = r.parts * valeurParPart;
+                const plainteStyle = r.plaintes > 0 ? "color:#B85C5C; font-weight:bold;" : "";
+                
+                table.innerHTML += `
+                    <tr>
+                        <td style="font-weight:bold;">${r.nom}</td>
+                        <td>${r.tables}</td>
+                        <td style="${plainteStyle}">${r.plaintes}</td>
+                        <td>${r.grade}</td>
+                        <td style="font-weight:bold;">${r.parts.toFixed(1)}</td>
+                        <td class="bonus-amt">${pourboireFinal.toFixed(2)} DH</td>
+                    </tr>
+                `;
+            });
+        }
+
+        function sortir() {
+            localStorage.removeItem('activeUser');
+            window.location.href='index.html';
+        }
+        
+        calculerRapport();
+    </script>
+</body>
+</html>
